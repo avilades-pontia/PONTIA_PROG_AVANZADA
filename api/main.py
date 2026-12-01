@@ -7,8 +7,6 @@ from sqlalchemy import Boolean, Column, Date, DateTime, Integer, String, create_
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 
-from pathlib import Path
-
 app = FastAPI(title="Task Management API", version="1.0.0")
 
 
@@ -76,9 +74,7 @@ class TaskResponse(BaseModel):
 
 # Persistencia en SQLite
 # DATABASE_URL = "sqlite:///./tasks.db"
-BASE_DIR = Path(__file__).resolve().parent.parent
-db_path = BASE_DIR / "tasks.db"
-print(f"BASE_DIR: {db_path}")
+db_path = "./tasks.db"
 
 DATABASE_URL = f"sqlite:///{db_path}"
 
@@ -100,7 +96,7 @@ class TaskDB(Base):
 Base.metadata.create_all(bind=engine)
 
 # TODO: Implementar clase TaskManager con lógica de negocio
-class TaskManager:
+class NoteManager:
     def __init__(self, db_session):
         self.db_session = db_session
 
@@ -172,35 +168,38 @@ class TaskManager:
 
 
 # TODO: Devolver 400 cuando los datos de entrada no sean válidos
-# (por defecto FastAPI responde 422)
+
 
 
 # TODO: Implementar endpoints
 @app.post("/tasks/", response_model=TaskResponse, status_code=status.HTTP_201_CREATED)
 def create_task(task: TaskCreate):
-    task_manager = TaskManager(SessionLocal())
+    task_manager = NoteManager(SessionLocal())
     return task_manager.create_task(task)
 
 @app.get("/tasks/", response_model=List[TaskResponse])
 def list_tasks():
-    task_manager = TaskManager(SessionLocal())
+    task_manager = NoteManager(SessionLocal())
     return task_manager.list_tasks()
 
 #     ...
 
 # /tasks/caducadas tiene que declararse antes que /tasks/{task_id};
 # si no, FastAPI intentaría interpretar "caducadas" como un id
-# @app.get("/tasks/caducadas", response_model=List[TaskResponse])
-# def obtener_tareas_caducadas():
-#     ...
+@app.get("/tasks/caducadas", response_model=List[TaskResponse])
+def obtener_tareas_caducadas():
+    task_manager = NoteManager(SessionLocal())
+    return task_manager.get_expired_tasks()
 
-# @app.get("/tasks/{task_id}", response_model=TaskResponse)
-# def obtener_tarea(task_id: int):
-#     ...
+@app.get("/tasks/{task_id}", response_model=TaskResponse)
+def obtener_tarea(task_id: int):
+    task_manager = NoteManager(SessionLocal())
+    return task_manager.get_task(task_id)
 
-# @app.put("/tasks/{task_id}/completar", response_model=TaskResponse)
-# def marcar_completada(task_id: int):
-#     ...
+@app.put("/tasks/{task_id}/completar", response_model=TaskResponse)
+def mark_task_as_completed(task_id: int):
+    task_manager = NoteManager(SessionLocal())
+    return task_manager.mark_task_as_completed(task_id)
 
 
 @app.get("/")
